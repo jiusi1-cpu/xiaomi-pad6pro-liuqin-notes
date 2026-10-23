@@ -12,8 +12,10 @@
 | 系统 | **HyperOS `OS3.0.7.0.VMYCNXM`（Android 15）** |
 | 内核 | `5.10.236-android12-9`（KMI：android12-5.10） |
 | 活动槽位 | `_a` |
-| Bootloader | 已解锁 |
-| Root 方案 | KernelSU v3.3.1（build 32680）LKM 模式 |
+| Bootloader | 已解锁（`verifiedbootstate=orange`） |
+| Root 方案 | KernelSU v3.3.1（build 32680）LKM 模式（首次） |
+| 当前 Root 方案（2026-10-23 重刷后） | **SukiSU-Ultra v4.2.1-r1**（spoofed，LKM） |
+| 隐藏方案（2026-10-23） | **Ommega A 1.7.8**（远程 TEE 认证，伪装 BL 锁机状态） |
 
 **换设备要改的四处**：代号（`liuqin`）、系统版本（`OS3.0.7.0.VMYCNXM`）、内核 KMI（`android12-5.10`）、活动槽位（`_a`/`_b`）。其余步骤、命令结构和验证口径可直接套用。
 
@@ -103,6 +105,7 @@
 | `原始文件/聊天记录-*.zip` | 该任务的 Codex 会话原始记录 |
 | `原始文件/大文件-*.partNN` | 超过 GitHub 单文件 100 MB 限制的材料，按卷切分 |
 | `原始文件/原始文件包说明.md` | 每卷内容清单，以及未纳入上传的文件与原因 |
+| `归档/20261023-重刷与隐藏.md` | 2026-10-23 全量线刷 + SukiSU-Ultra + Ommega 隐藏 BL 的完整记录与验证结果 |
 
 ## 12. 复用到其他机型的检查表
 
@@ -114,3 +117,14 @@
 - [ ] 后台限制逐 UID 核对，注意共用 UID
 - [ ] 帧率结论附采样时长、帧数与分位值，不下「绝对锁帧」结论
 - [ ] 回滚脚本随改动一起提交
+
+## 13. 2026-10-23 重刷与隐藏（摘要）
+
+本次在原设备上做了一次「回原厂再重新 root」的完整重来，细节见 `归档/20261023-重刷与隐藏.md`。
+
+1. **全量线刷**：官方 Fastboot 包 `liuqin_images_OS3.0.7.0.VMYCNXM_20260514.0000.00_15.0_cn_f57d372b08.tgz`，执行 `flash_all.bat`，清空全部数据，MD5 `f57d372b08ca94a716a40688dad71452` 校验通过。
+2. **数据重置验证**：Android ID `d92d65d3a69ca22c` → `ee406b611ccc4656`；硬件 SN `1916b8f1` 无法改变。
+3. **换 root 方案**：SukiSU-Ultra v4.2.1-r1（spoofed，管理器包名 `qbggph.tcyrmt.isnzos`），LKM 模式补丁 boot，钩子 `Tracepoint Syscall Redirect`。
+4. **隐藏 BL**：Ommega A 1.7.8 远程 TEE 模块，配置官方 server 后，KeyAttestation 读到 `deviceLocked: true` / `verifiedBootState: Verified`（本机实际 orange）。
+5. **环境自检**：NativeDetector v7.7.0 报告 `The Environment is normal`，未检测到 root/环境修改；Ruru 1.2 已装。
+6. **注意**：Ommega 处理的是 attestation 层，不是把系统属性改成 green；BL 真实状态仍是解锁。依赖 `ro.boot.verifiedbootstate` 的检测仍能看到 orange。
